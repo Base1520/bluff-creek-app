@@ -51,6 +51,32 @@ was a deliberate choice. Links should go by text or email to the man himself, ne
 ⚠️ **There is no rate limiting on token guessing.** The search space makes guessing impractical, but
 if this ever matters, add it at the edge rather than in the function.
 
+## Verified against the church's real schema, not just a stub
+
+`tests/replay-real-schema.sh` replays all twelve of the church's own migrations (read from
+`codex/care-reminder-foundation`) into a throwaway Postgres, shimming only what Supabase provides
+as platform — `storage`, the extra `auth.users` columns, and `pg_cron`/`pg_net`, which are not
+installable locally and which nothing here touches. Then this migration goes on top and
+`tests/against-real-schema.sql` drives the real flow.
+
+**That replay found three things a stub never would:**
+
+1. **`app_connections` has no `full_name`.** It stores `first_name` and `last_name`. The board was
+   reading a column that does not exist. It applied clean — plpgsql bodies are not checked until
+   they run — so this would have failed on the first real call, not at deploy.
+2. **Task status is `new` / `in_progress` / `completed`, not `open`.** The filter here is
+   `<> 'completed'`, which is right either way, but the stub was wrong and would have hidden a
+   mistake had the filter been written the other way round.
+3. **A removed guest's task is also marked completed** (`guest_removed_task_state`), so it already
+   leaves a deacon's board. The explicit `guest_removed_at is null` filter is belt and braces.
+
+Run it:
+
+    cd tools/deacon-care/tests
+    ./replay-real-schema.sh
+    psql -p 55433 -h /tmp -d creekreal -f ../migrations/20261128150000_deacon_care.sql
+    psql -p 55433 -h /tmp -d creekreal -f against-real-schema.sql
+
 ## Running the tests
 
     cd tools/deacon-care/tests
@@ -64,7 +90,8 @@ the office board refusing a non-staff caller.
 
 ## Not done
 
-- **The migration has not been applied.** Activation is a separate approval.
+- **The migration has not been applied** to the live project. Activation is a separate approval.
+  It has been applied cleanly to a local replay of the real schema and the flow verified there.
 - No tokens have been generated and no links sent.
 - `admin/deacons.html` is a standalone page; folding it in as an Office tab is still to do, and it
   expects `window.CreekOfficeSession.client` from the signed-in Office session.

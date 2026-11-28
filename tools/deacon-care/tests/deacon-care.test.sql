@@ -43,8 +43,8 @@ end $$;
 update private.app_deacons set in_rotation = false where full_name = 'Joey Stevens';
 
 -- a signup is assigned, seen, and recorded
-insert into public.app_connections(id,full_name,phone) values
-  ('22222222-2222-2222-2222-222222222222','The Hollis Family','225-555-0131');
+insert into public.app_connections(id,first_name,last_name,phone) values
+  ('22222222-2222-2222-2222-222222222222','Hollis','Family','225-555-0131');
 insert into public.app_submission_tasks(id,kind,registration_id) values
   ('11111111-1111-1111-1111-111111111111','guest_followup','22222222-2222-2222-2222-222222222222');
 update public.app_submission_tasks set deacon_id = private.next_deacon()
@@ -58,7 +58,7 @@ insert into r select 'he sees it on his own board',
 insert into r select 'the board names the family',
   (select public.deacon_board(d.access_token)->'families'->0->>'name'
      from public.app_submission_tasks t join private.app_deacons d on d.id=t.deacon_id),
-  'The Hollis Family';
+  'Hollis Family';
 insert into r select 'nobody else sees it',
   (select coalesce(sum(jsonb_array_length(public.deacon_board(d.access_token)->'families')),0)::text
      from private.app_deacons d

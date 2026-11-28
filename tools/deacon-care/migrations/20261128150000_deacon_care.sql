@@ -85,7 +85,8 @@ begin
     'families', coalesce((
       select jsonb_agg(jsonb_build_object(
                'task_id', t.id,
-               'name', coalesce(c.full_name, 'New family'),
+               'name', coalesce(nullif(btrim(coalesce(c.first_name,'') || ' ' || coalesce(c.last_name,'')), ''),
+                                'New family'),
                'phone', c.phone,
                'assigned_on', t.created_at::date,
                'status', t.status,
@@ -96,7 +97,8 @@ begin
              order by t.created_at)
       from public.app_submission_tasks t
       left join public.app_connections c on c.id = t.registration_id
-      where t.deacon_id = v_id and t.status <> 'completed'), '[]'::jsonb));
+      where t.deacon_id = v_id and t.status <> 'completed'
+        and t.guest_removed_at is null), '[]'::jsonb));
 end $$;
 
 -- Recording a contact. The token proves who is writing; a deacon can only log against his own
@@ -152,7 +154,8 @@ begin
       'last_visit', (select max(v.visited_on) from private.app_deacon_contacts v where v.deacon_id = d.id),
       'families', coalesce((
          select jsonb_agg(jsonb_build_object(
-                  'task_id', t.id, 'name', coalesce(c.full_name,'New family'),
+                  'task_id', t.id, 'name', coalesce(nullif(btrim(coalesce(c.first_name,'') || ' ' ||
+                                             coalesce(c.last_name,'')), ''), 'New family'),
                   'assigned_on', t.created_at::date, 'status', t.status,
                   'last_visit', (select max(v.visited_on) from private.app_deacon_contacts v
                                  where v.task_id = t.id),
