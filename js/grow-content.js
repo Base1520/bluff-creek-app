@@ -7,7 +7,7 @@ var CREEK_GROW_CONTENT = {
     subtitle: 'An Advent series · November 29 – December 27',
     introduction: 'This Advent we’re going back to the promises God made before Bethlehem and watching Him keep His word, from Abraham to the manger to the nations.',
     currentPassage: { reference: 'Genesis 12:1–3', date: '2026-11-29' },
-    nextPassage: { reference: 'Genesis 12:1–3', date: '2026-11-29' },
+    nextPassage: { reference: 'Isaiah 11:1–10', date: '2026-12-06' },
     pause: null
   },
   spotify: {
