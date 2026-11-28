@@ -12,6 +12,7 @@ even wnat it as easy as possible."* And: **no logins.**
 | | |
 |---|---|
 | `migrations/20261128150000_deacon_care.sql` | roster, contacts, rotation, and the four callable functions |
+| `migrations/20261128150500_deacon_intake_hook.sql` | hands each new guest registration to the next man |
 | `tests/` | a throwaway Postgres harness and the suite |
 | `../../deacon.html`, `../../js/deacon-api.js` | the deacon's own page |
 | `../../admin/deacons.html`, `../../admin/deacons-api.js` | the board for the pastor and the chair |
@@ -87,6 +88,22 @@ Run it:
 back, a family's name reaching the board, one deacon being unable to read or write another's
 families, a bad token, a contact kind that is not call/text/visit, a visit dated in the future, and
 the office board refusing a non-staff caller.
+
+## The hook
+
+`create_intake_task` is the real entry point: the app calls it when a guest registers. The second
+migration replaces it with the **same body** plus three things — it asks `next_deacon()` whose turn
+it is, stores that on the task, and leaves the prayer-care path, the staff routing, the due date and
+the notices exactly as they were.
+
+Staff routing and deacon assignment are deliberately independent. `assigned_staff_user_id` and
+`routing` still decide who in the Office owns the follow-up; `deacon_id` is who is going to call,
+text or go and see them.
+
+`tests/hook-against-real-schema.sql` drives it through that real entry point, 7 checks:
+both guests assigned, alternating down the line, the shadow man skipped, **staff routing untouched**,
+the guest appearing on his deacon's board, **a prayer request taking no deacon turn**, and — with
+nobody in rotation at all — the guest still recorded and sitting in the Office rather than dropped.
 
 ## Not done
 
