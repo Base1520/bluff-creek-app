@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My families — the Creek</title>
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+:root{--ivory:#F5EFE3;--pine:#3C5A45;--pine-deep:#2E4636;--gold:#B08636;--wheat:#9C7630;
+      --ink:#221F1A;--soft:#5E574C;--line:#E4DAC8;--tint:#EAF0EA}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--ivory);color:var(--ink);font-family:"Nunito Sans",system-ui,sans-serif;
+     font-size:18px;line-height:1.5;padding:0 0 3rem}
+header{padding:1.5rem 1.25rem 1rem}
+.eye{font-size:.72rem;font-weight:800;letter-spacing:.19em;text-transform:uppercase;color:var(--wheat)}
+h1{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1.75rem;margin:.2rem 0 0;letter-spacing:-.01em}
+.lede{color:var(--soft);margin:.35rem 0 0}
+main{padding:0 1.25rem}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.15rem;
+      margin:0 0 1rem;box-shadow:0 8px 24px rgba(40,33,20,.06)}
+.name{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1.3rem;margin:0}
+.meta{color:var(--soft);font-size:.95rem;margin:.25rem 0 0}
+.call{display:inline-block;margin-top:.15rem;font-weight:800;color:var(--pine);
+      text-decoration:none;border-bottom:2px solid var(--tint);padding-bottom:1px}
+.since{display:inline-block;margin-top:.5rem;font-size:.95rem;font-weight:800;padding:.2rem .6rem;
+       border-radius:999px;background:var(--tint);color:var(--pine)}
+.since.late{background:#F6E9E4;color:#A8573E}
+.visits{margin:.9rem 0 0;padding:.85rem 0 0;border-top:1px solid #F0EADC}
+.visit{font-size:.95rem;color:var(--soft);margin:0 0 .45rem}
+.visit b{color:var(--ink);font-weight:700}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:pointer}
+.did{margin-top:1rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}
+.did button{padding:.85rem .4rem;background:var(--pine);color:var(--ivory);font-size:1rem}
+.did button:active{background:var(--pine-deep)}
+.did button.done{background:var(--tint);color:var(--pine)}
+.did.confirmed{display:block}
+.cancel{display:inline-block}
+.after{margin-top:.9rem;display:none}
+.after.open{display:block}
+.saved{font-size:.95rem;font-weight:800;color:var(--pine);margin:.9rem 0 0}
+label{display:block;font-size:.8rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+      color:var(--wheat);margin:.8rem 0 .3rem}
+input,textarea{width:100%;font:inherit;padding:.7rem;border:1px solid var(--line);border-radius:12px;
+      background:#fff;color:var(--ink)}
+textarea{min-height:7rem;resize:vertical}
+.save{margin-top:.9rem;padding:.9rem 1.4rem;background:var(--gold);color:#fff}
+.cancel{margin-top:.9rem;margin-left:.6rem;padding:.9rem 1.2rem;background:transparent;color:var(--soft)}
+.empty{text-align:center;color:var(--soft);padding:3rem 1rem}
+.foot{text-align:center;color:var(--wheat);font-size:.72rem;font-weight:800;letter-spacing:.17em;
+      text-transform:uppercase;margin-top:2.5rem}
+.err{margin:1rem 1.25rem;padding:1rem;border-radius:12px;background:#F6E9E4;color:#8C4631}
+</style></head>
+<body>
+<header>
+  <div class="eye">Bluff Creek Baptist Church</div>
+  <h1 id="hello">My families</h1>
+  <p class="lede" id="lede">Loading…</p>
+</header>
+<main id="list"></main>
+<div class="foot">1706 · LA 63 · Clinton</div>
+
+<script src="js/connection-config.js"></script>
+<script src="js/deacon-api.js"></script>
+<script>
+(function () {
+  "use strict";
+  var token = new URLSearchParams(location.search).get("k") || "";
+  var list = document.getElementById("list");
+
+  function days(d) { return Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 864e5); }
+  function pretty(d) {
+    return new Date(d + "T12:00:00").toLocaleDateString("en-US",
+      { month: "long", day: "numeric", year: "numeric" });
+  }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function render(data) {
+    document.getElementById("hello").textContent = (data.deacon.name || "").split(" ")[0] + "'s families";
+    var fams = data.families || [];
+    document.getElementById("lede").textContent = fams.length === 0 ? "Nobody assigned to you right now."
+      : fams.length === 1 ? "One family is yours." : fams.length + " families are yours.";
+    list.textContent = "";
+    if (!fams.length) {
+      list.appendChild(el("p", "empty", "When someone new signs up at the Creek, they will show up here."));
+      return;
+    }
+    fams.forEach(function (f) {
+      var card = el("div", "card");
+      card.appendChild(el("h2", "name", f.name || "New family"));
+      card.appendChild(el("p", "meta", "Given to you " + pretty(f.assigned_on)));
+      if (f.phone) {
+        var call = el("a", "call", f.phone);
+        call.href = "tel:" + f.phone.replace(/[^0-9+]/g, "");
+        var row = el("p", "meta"); row.appendChild(call); card.appendChild(row);
+      }
+      var lastRec = (f.visits && f.visits[0]) ? f.visits[0] : null;
+      var last = lastRec ? lastRec.on : null;
+      var WORD = { call: "Called", text: "Texted", visit: "Visited" };
+      var ago = last ? days(last) : null;
+      var verb = lastRec ? (WORD[lastRec.kind] || "Contacted") : null;
+      var sinceText = last
+        ? (ago === 0 ? verb + " today" : ago === 1 ? verb + " yesterday"
+           : verb + " " + ago + " days ago")
+        : "No contact yet";
+      var since = el("span", "since", sinceText);
+      if (!last || days(last) > 21) since.classList.add("late");
+      card.appendChild(since);
+
+      if (f.visits && f.visits.length) {
+        var box = el("div", "visits");
+        f.visits.forEach(function (v) {
+          var p = el("p", "visit");
+          p.appendChild(el("b", null, (WORD[v.kind] || "Contacted") + " " + pretty(v.on)));
+          if (v.note) p.appendChild(document.createTextNode(" — " + v.note));
+          box.appendChild(p);
+        });
+        card.appendChild(box);
+      }
+
+      // Three ways to make contact. One tap records it; the note is optional and comes after,
+      // so nobody is ever stuck typing before the thing is written down.
+      var did = el("div", "did");
+      var after = el("div", "after");
+      var KINDS = [["call", "Called"], ["text", "Texted"], ["visit", "Visited"]];
+
+      KINDS.forEach(function (k) {
+        var b = el("button", null, k[1]);
+        b.type = "button";
+        b.addEventListener("click", function () {
+          did.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+          b.classList.add("done"); b.textContent = "Saving…";
+          window.CreekDeacon.record(token, f.task_id, k[0],
+                                    new Date().toLocaleDateString("en-CA"))
+            .then(function (res) { askForNote(res.id, k[1]); })
+            .catch(function () {
+              did.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
+              b.classList.remove("done"); b.textContent = k[1];
+              alert("That did not save. Try again, or text Cole and he will put it in.");
+            });
+        });
+        did.appendChild(b);
+      });
+
+      function askForNote(contactId, word) {
+        did.textContent = "";
+        did.classList.add("confirmed");   // drop the three-column grid, or the line wraps in a column
+        did.appendChild(el("p", "saved", word + " \u2014 written down. Thank you."));
+        after.textContent = "";
+        var lab = el("label", null, "Anything worth remembering? (optional)");
+        var note = el("textarea");
+        note.placeholder = "How are they doing? Anything to follow up on?";
+        var save = el("button", "save", "Add the note");
+        save.type = "button";
+        var skip = el("button", "cancel", "Nothing to add");
+        skip.type = "button";
+        save.addEventListener("click", function () {
+          save.disabled = true; save.textContent = "Saving\u2026";
+          window.CreekDeacon.note(token, contactId, note.value).then(load).catch(function () {
+            save.disabled = false; save.textContent = "Add the note";
+            alert("The note did not save, but the contact did.");
+          });
+        });
+        skip.addEventListener("click", load);
+        after.append(lab, note, save, skip);
+        after.classList.add("open");
+        note.focus();
+      }
+
+      card.append(did, after);
+      list.appendChild(card);
+    });
+  }
+
+  function fail(msg) {
+    list.textContent = "";
+    document.getElementById("lede").textContent = "";
+    list.appendChild(el("div", "err", msg));
+  }
+
+  function load() {
+    return window.CreekDeacon.board(token).then(render).catch(function () {
+      fail("This link did not work. It may have been replaced — ask Cole or Allen for a new one.");
+    });
+  }
+
+  if (!token) fail("This page needs the private link that was sent to you.");
+  else load();
+})();
+</script>
+</body></html>

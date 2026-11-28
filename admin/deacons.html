@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deacon care — Creek Office</title>
+<link rel="stylesheet" href="../css/fonts.css">
+<style>
+:root{--ivory:#F5EFE3;--pine:#3C5A45;--pine-deep:#2E4636;--gold:#B08636;--wheat:#9C7630;
+      --ink:#221F1A;--soft:#5E574C;--faint:#938a79;--line:#E4DAC8;--tint:#EAF0EA;--clay:#A8573E}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--ivory);color:var(--ink);font-family:"Nunito Sans",system-ui,sans-serif;font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 4rem}
+.eye{font-size:.68rem;font-weight:800;letter-spacing:.19em;text-transform:uppercase;color:var(--wheat)}
+h1{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1.9rem;margin:.2rem 0 .1rem}
+.lede{color:var(--soft);margin:0 0 1.4rem}
+.summary{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1.6rem}
+.pill{background:#fff;border:1px solid var(--line);border-radius:999px;padding:.45rem .9rem;font-size:.9rem}
+.pill b{font-weight:800}
+.pill.warn{background:#F6E9E4;border-color:#E6CFC6;color:#8C4631}
+.man{background:#fff;border:1px solid var(--line);border-radius:14px;margin:0 0 1rem;overflow:hidden;
+     box-shadow:0 8px 24px rgba(40,33,20,.05)}
+.man > header{display:flex;align-items:baseline;gap:.7rem;padding:.9rem 1.1rem;border-bottom:1px solid #F2ECE0}
+.man h2{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1.2rem;margin:0}
+.tag{font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+     padding:.18rem .5rem;border-radius:999px;background:var(--tint);color:var(--pine)}
+.tag.out{background:#EFEAE0;color:var(--faint)}
+.tag.next{background:var(--gold);color:#fff}
+.count{margin-left:auto;color:var(--soft);font-size:.9rem}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+col.c1{width:24%}col.c2{width:12%}col.c3{width:22%}col.c4{width:42%}
+td,th{text-align:left;padding:.6rem .7rem;border-top:1px solid #F4EFE4;vertical-align:top;overflow-wrap:anywhere}
+td:first-child,th:first-child{padding-left:1.1rem}
+td:last-child,th:last-child{padding-right:1.1rem}
+th{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--wheat);
+   border-top:0;padding-top:.7rem;white-space:nowrap}
+td.fam{font-weight:700}
+td.when{white-space:normal}
+.ok{color:var(--pine);font-weight:700}
+.late{color:var(--clay);font-weight:800}
+.note{color:var(--soft);font-size:.92rem}
+.none{padding:.9rem 1.1rem;color:var(--faint)}
+</style></head>
+<body><div class="wrap">
+  <div class="eye">Creek Office</div>
+  <h1>Deacon care</h1>
+  <p class="lede" id="lede">Loading…</p>
+  <div class="summary" id="summary"></div>
+  <div id="board"></div>
+</div>
+<script src="deacons-api.js"></script>
+<script>
+(function () {
+  "use strict";
+  var STALE = 21;   // three weeks without contact is the line where it goes red
+  function days(d) { return Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 864e5); }
+  function pretty(d) {
+    return new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+  function el(t, c, x) { var n = document.createElement(t); if (c) n.className = c;
+                         if (x != null) n.textContent = x; return n; }
+  var WORD = { call: "Called", text: "Texted", visit: "Visited" };
+
+  function render(men) {
+    var board = document.getElementById("board");
+    var inRot = men.filter(function (m) { return m.in_rotation; });
+    var families = 0, stale = 0, untouched = 0;
+    men.forEach(function (m) {
+      (m.families || []).forEach(function (f) {
+        families++;
+        if (!f.last_visit) untouched++;
+        else if (days(f.last_visit) > STALE) stale++;
+      });
+    });
+
+    document.getElementById("lede").textContent =
+      inRot.length + " men in rotation, " + families + " families between them.";
+    var sum = document.getElementById("summary");
+    sum.textContent = "";
+    function pill(text, warn) {
+      var p = el("span", "pill" + (warn ? " warn" : ""));
+      p.innerHTML = text; sum.appendChild(p);
+    }
+    pill("<b>" + families + "</b> assigned");
+    if (untouched) pill("<b>" + untouched + "</b> never contacted", true);
+    if (stale) pill("<b>" + stale + "</b> not heard from in " + STALE + "+ days", true);
+    if (!untouched && !stale && families) pill("Everyone has been reached");
+
+    // whose turn is next: in rotation, longest since a turn
+    var next = inRot.slice().sort(function (a, b) { return a.sort_order - b.sort_order; })
+                    .filter(function (m) { return m.next_up; })[0];
+
+    board.textContent = "";
+    men.forEach(function (m) {
+      var card = el("div", "man");
+      var head = el("header");
+      head.appendChild(el("h2", null, m.name));
+      head.appendChild(el("span", "tag" + (m.in_rotation ? "" : " out"),
+                          m.in_rotation ? "In rotation" : "Shadowing"));
+      if (m.next_up) head.appendChild(el("span", "tag next", "Next up"));
+      var fams = m.families || [];
+      head.appendChild(el("span", "count", fams.length === 1 ? "1 family" : fams.length + " families"));
+      card.appendChild(head);
+
+      if (!fams.length) {
+        card.appendChild(el("p", "none", m.in_rotation
+          ? "Nobody assigned yet." : "Not taking assignments yet."));
+      } else {
+        var t = el("table");
+        var cg = document.createElement("colgroup");
+        ["c1","c2","c3","c4"].forEach(function (c) {
+          var col = document.createElement("col"); col.className = c; cg.appendChild(col);
+        });
+        t.appendChild(cg);
+        var hr = document.createElement("tr");
+        ["Family", "Given", "Last contact", "Latest note"].forEach(function (h) {
+          hr.appendChild(el("th", null, h));
+        });
+        t.appendChild(hr);
+        fams.slice().sort(function (a, b) {
+          var av = a.last_visit ? days(a.last_visit) : 9e9;
+          var bv = b.last_visit ? days(b.last_visit) : 9e9;
+          return bv - av;                       // the ones gone longest sit at the top
+        }).forEach(function (f) {
+          var tr = document.createElement("tr");
+          tr.appendChild(el("td", "fam", f.name));
+          tr.appendChild(el("td", "when", pretty(f.assigned_on)));
+          var last = f.last_visit;
+          var ago = last ? days(last) : null;
+          var cell = el("td", "when");
+          var span = el("span", (!last || ago > STALE) ? "late" : "ok",
+            !last ? "Never" : (WORD[(f.visits && f.visits[0] || {}).kind] || "Contacted") +
+                    " " + (ago === 0 ? "today" : ago + "d ago"));
+          cell.appendChild(span);
+          tr.appendChild(cell);
+          var n = (f.visits || []).filter(function (v) { return v.note; })[0];
+          tr.appendChild(el("td", "note", n ? n.note : "—"));
+          t.appendChild(tr);
+        });
+        card.appendChild(t);
+      }
+      board.appendChild(card);
+    });
+  }
+
+  window.CreekOffice.deacons().then(render).catch(function () {
+    document.getElementById("lede").textContent =
+      "Could not load the board. Sign in to Office and try again.";
+  });
+})();
+</script>
+</body></html>
