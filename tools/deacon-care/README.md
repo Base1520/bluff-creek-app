@@ -1,0 +1,72 @@
+# Deacon care
+
+A named deacon roster, round-robin assignment of each new guest registration, and a record of every
+call, text and visit.
+
+Cole, 2026-11-28: *"assign sign ups to the deacons and then every new signup goes to the next deacon
+in line… we need to be able to see who has who, who visited who and when, any notes… but i really
+even wnat it as easy as possible."* And: **no logins.**
+
+## What is here
+
+| | |
+|---|---|
+| `migrations/20261128150000_deacon_care.sql` | roster, contacts, rotation, and the four callable functions |
+| `tests/` | a throwaway Postgres harness and the suite |
+| `../../deacon.html`, `../../js/deacon-api.js` | the deacon's own page |
+| `../../admin/deacons.html`, `../../admin/deacons-api.js` | the board for the pastor and the chair |
+
+## How it works
+
+**The roster is a list, not five fixed slots.** `private.app_deacons` carries a name, an optional
+email, a sort order, an `in_rotation` flag and a private link token. A man who is shadowing sits in
+the table with `in_rotation = false` and is skipped entirely; switching him on puts him at the back
+of the line, not the front, because `last_assigned_at` defaults to now.
+
+**Whose turn it is lives on the roster row.** An earlier draft kept it in a single pointer row; a
+cascade wiped that row and the rotation silently collapsed onto the first man with no error at all.
+There is no longer a row that can go missing.
+
+**`next_deacon()` uses `for update skip locked`.** Plain `for update` makes a simultaneous signup
+queue behind the same man and skews the spread. Measured over a 20-at-once burst: spread 3 before,
+2 after, nothing dropped either way.
+
+**A contact is a call, a text or a visit**, recorded in one tap. The note is optional and is added
+afterwards through a second call, so writing down that contact happened is never blocked on typing.
+
+## Security
+
+Tables live in `private` and are unreachable by `anon` and `authenticated`. The entire callable
+surface is four `public` functions, each of which authorises itself:
+
+- `deacon_board(token)`, `record_deacon_contact(...)`, `note_deacon_contact(...)` — reachable by
+  `anon` **on purpose**; the link token is the credential. Each one resolves the token to one deacon
+  and refuses anything outside his own families.
+- `deacon_overview()` — granted to `authenticated` only, and checks the staff role inside.
+
+⚠️ **The token is a bearer credential in a link.** Anyone holding the link is that deacon. It is 32+
+random characters, unique, and revocable by issuing a new one. That is the cost of "no logins" and it
+was a deliberate choice. Links should go by text or email to the man himself, never posted anywhere.
+
+⚠️ **There is no rate limiting on token guessing.** The search space makes guessing impractical, but
+if this ever matters, add it at the edge rather than in the function.
+
+## Running the tests
+
+    cd tools/deacon-care/tests
+    ./apply.sh        # throwaway cluster on port 55433, applies stub + migration
+    psql -p 55433 -h /tmp -d creek -f deacon-care.test.sql
+
+15 checks. They cover the rotation and its wrap, the shadow man being skipped and entering at the
+back, a family's name reaching the board, one deacon being unable to read or write another's
+families, a bad token, a contact kind that is not call/text/visit, a visit dated in the future, and
+the office board refusing a non-staff caller.
+
+## Not done
+
+- **The migration has not been applied.** Activation is a separate approval.
+- No tokens have been generated and no links sent.
+- `admin/deacons.html` is a standalone page; folding it in as an Office tab is still to do, and it
+  expects `window.CreekOfficeSession.client` from the signed-in Office session.
+- The guest-registration path still has to call `private.next_deacon()` when a task is created —
+  that hook lives in `create_intake_task`, which this migration does not modify.
