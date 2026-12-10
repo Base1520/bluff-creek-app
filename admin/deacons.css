@@ -45,3 +45,49 @@
 #deacons-view .d-status{margin:0 0 1rem;padding:.6rem .9rem;border-radius:10px;font-size:.92rem;display:none}
 #deacons-view .d-status.on{display:block;background:var(--d-tint);border:1px solid #CFE0D3;color:var(--d-pine-deep)}
 #deacons-view .d-status.bad{display:block;background:#F6E9E4;border:1px solid #E6CFC6;color:#8C4631}
+
+/* Roster editing: add, edit, re-link, remove. */
+#deacons-view .tools{margin:0 0 1.2rem}
+#deacons-view button.act,#deacons-view .tools button{font:inherit;font-size:.78rem;font-weight:700;
+  padding:.32rem .7rem;border-radius:999px;border:1px solid var(--d-line);background:#fff;
+  color:var(--d-pine);cursor:pointer}
+#deacons-view button.act:hover:enabled,#deacons-view .tools button:hover:enabled{background:var(--d-tint)}
+#deacons-view button.act:disabled,#deacons-view .tools button:disabled{opacity:.5;cursor:default}
+#deacons-view button.add{border-color:var(--d-pine);background:var(--d-pine);color:#fff}
+#deacons-view button.add:hover:enabled{background:var(--d-pine-deep)}
+#deacons-view button.warnbtn{color:var(--d-clay);border-color:#E6CFC6}
+#deacons-view button.warnbtn:hover:enabled{background:#F6E9E4}
+#deacons-view .acts{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;
+  padding:.6rem 1.1rem;border-bottom:1px solid #F2ECE0;background:#FCFAF5}
+#deacons-view .acts .mail{margin-left:auto;color:var(--d-faint);font-size:.82rem}
+#deacons-view .panel{margin:0;padding:.9rem 1.1rem 1.1rem;background:#FCFAF5;
+  border-bottom:1px solid #F2ECE0}
+#deacons-view .tools .panel{border:1px solid var(--d-line);border-radius:12px;margin-top:.7rem;background:#fff}
+#deacons-view .panel h4{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1rem;margin:0 0 .6rem}
+#deacons-view .panel .f{display:block;margin:0 0 .6rem;max-width:26rem}
+#deacons-view .panel .f > span{display:block;font-size:.72rem;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--d-wheat);margin:0 0 .22rem}
+#deacons-view .panel input,#deacons-view .panel select{width:100%;font:inherit;font-size:.95rem;
+  padding:.42rem .55rem;border:1px solid var(--d-line);border-radius:8px;background:#fff;color:var(--d-ink)}
+#deacons-view .panel .hint{color:var(--d-soft);font-size:.88rem;margin:.1rem 0 .8rem;max-width:40rem}
+#deacons-view .panel .row{display:flex;gap:.5rem}
+#deacons-view .panel button.go{font:inherit;font-size:.85rem;font-weight:700;padding:.4rem .95rem;
+  border-radius:999px;border:1px solid var(--d-pine);background:var(--d-pine);color:#fff;cursor:pointer}
+#deacons-view .panel button.go:hover:enabled{background:var(--d-pine-deep)}
+#deacons-view .panel button.go.danger{border-color:var(--d-clay);background:var(--d-clay)}
+#deacons-view .panel button.go.danger:hover:enabled{background:#8C4631}
+#deacons-view .panel button.no{font:inherit;font-size:.85rem;font-weight:700;padding:.4rem .95rem;
+  border-radius:999px;border:1px solid var(--d-line);background:#fff;color:var(--d-soft);cursor:pointer}
+#deacons-view .panel button:disabled{opacity:.5;cursor:default}
+#deacons-view .issued{display:none}
+#deacons-view .issued.on{display:block;margin:0 0 1.3rem;padding:1rem 1.1rem;background:#FBF4E2;
+  border:1px solid #E8D7A8;border-left:4px solid var(--d-gold);border-radius:12px}
+#deacons-view .issued h3{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1.05rem;margin:0 0 .35rem}
+#deacons-view .issued p{color:#6B5520;font-size:.9rem;margin:0 0 .7rem;max-width:44rem}
+#deacons-view .linkrow{display:flex;gap:.5rem;flex-wrap:wrap}
+#deacons-view .linkbox{flex:1 1 20rem;font:inherit;font-size:.88rem;padding:.45rem .6rem;
+  border:1px solid #E8D7A8;border-radius:8px;background:#fff;color:var(--d-ink)}
+#deacons-view .issued button{font:inherit;font-size:.85rem;font-weight:700;padding:.4rem .95rem;
+  border-radius:999px;cursor:pointer;border:1px solid var(--d-gold);background:var(--d-gold);color:#fff}
+#deacons-view .issued button.hide{background:#fff;color:var(--d-wheat)}
+#deacons-view .issued button:disabled{opacity:.5;cursor:default}

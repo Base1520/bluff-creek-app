@@ -170,3 +170,37 @@ cache would make every public visitor re-download the shell for a change they ca
 Both `20261128*` migrations and `20261210143000_deacon_office_edit.sql` are **live** on the church
 project. None of them is recorded in `supabase_migrations.schema_migrations`, so `max(version)`
 there understates the real schema — read the functions, not the migration table.
+
+## Roster editing (20261210153000)
+
+Cole, 2026-12-10: "give him the ability to fully edit everything that he wants". Everywhere else in
+the Office an admin could already edit; the deacon ROSTER was the last thing that needed a database
+session. Five functions close it, all staff-gated exactly as `deacon_overview` is:
+
+- `deacon_add(name, email)` — new man at the BACK of the line, returns his link once.
+- `deacon_rename(id, name, email)` — listing only; families, turn and link untouched.
+- `deacon_reissue_link(id)` — fresh token, old link dead immediately.
+- `deacon_make_next(id)` — he gets the next new signup. Refuses a shadowing man.
+- `deacon_remove(id, reassign_to)` — families move first, then delete or retire.
+
+**Removal never destroys history.** `app_deacon_contacts.deacon_id` is ON DELETE RESTRICT, so a hard
+delete of anyone who has ever logged a contact would fail in the chair's face. A man with history is
+*retired*: `retired_at` set, out of rotation, token rotated so his link dies, and filtered out of
+`deacon_overview`. A man with no history at all is deleted outright. `next_deacon()` needed no change
+— retiring sets `in_rotation = false`, which it already honours.
+
+**There is no "re-send his existing link".** The token IS the credential, so the safe response to a
+lost phone or a forwarded link is a new one that kills the old. `deacon_overview` does not return
+tokens; a link is shown once, to the staff member who issued it, and never read back.
+
+**"Give him the next one" is not a reorder.** `sort_order` is only a tie-breaker in `next_deacon()`;
+`last_assigned_at` decides. A move-up/move-down control would look like it changed the order and
+usually change nothing, so the turn itself is what the chair sets.
+
+Verified against the live schema under a real staff identity, in a transaction rolled back at the
+end: 10 groups — token shape, new man does not jump the queue, email normalised, duplicate names
+refused on add and rename, reissue kills the old token, make_next works and refuses a shadow, remove
+deletes when clean and retires when there is history (board hides him, history survives, families
+moved), remove-to-self refused, and all five refused for a non-staff caller. Roster afterwards:
+untouched, every row still v1. Grants re-checked: all five `authenticated` only, anon explicitly
+revoked (Supabase grants anon at creation and `revoke ... from public` does not remove it).
