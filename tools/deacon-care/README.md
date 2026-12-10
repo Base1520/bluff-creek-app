@@ -136,6 +136,20 @@ The role check inside the function still refused those callers, so nothing was e
 outer layer was not what this file claimed. `anon` is now explicitly revoked on all three staff
 functions. **Granting to `authenticated` is not enough on its own here — revoke `anon` too.**
 
+**The board could never load, for anybody.** It expected `window.CreekOfficeSession.client` to be
+handed to it by the signed-in Office — but nothing in the Office ever created that object. Grep the
+whole `admin/` folder: the only mentions were in this page reading it. Every visit, signed in or
+not, fell straight to "Could not load the board." The page now builds its own client against the
+**same `sessionStorage` key the Office uses (`creek-office-auth`)**, which is why clicking through
+from the sidebar in the same tab finds the signed-in session already there. It still prefers a
+handed-in client if one ever appears. If you add another standalone Office page, copy that storage
+config exactly — a different `storageKey`, or `localStorage` instead of `sessionStorage`, and it
+will look signed out.
+
+Failures now name themselves rather than sharing one message: not signed in, SDK or config did not
+load, the account has no Office access, or the office refused the read. Each one offers the way
+back to sign in.
+
 The service worker is deliberately **not** bumped for Office work: `sw.js` returns early for
 `/admin` and everything under it, so those files are always fetched from the network. Bumping the
 cache would make every public visitor re-download the shell for a change they cannot see.

@@ -62,6 +62,8 @@ select.move:disabled{opacity:.55}
   <p id="status" role="status" aria-live="polite"></p>
   <div id="board"></div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.4/dist/umd/supabase.min.js" crossorigin="anonymous"></script>
+<script src="config.js"></script>
 <script src="deacons-api.js"></script>
 <script>
 (function () {
@@ -224,9 +226,26 @@ select.move:disabled{opacity:.55}
     });
   }
 
-  load().catch(function () {
-    document.getElementById("lede").textContent =
-      "Could not load the board. Sign in to Office and try again.";
+  load().catch(function (e) {
+    var why = (e && (e.message || e.code)) || "";
+    var lede = document.getElementById("lede");
+    if (why === "SIGNED_OUT") {
+      lede.textContent = "You are not signed in to Creek Office in this tab.";
+      status("Sign in to Creek Office, then open Deacon care again.", true);
+    } else if (why === "SDK" || why === "CONFIG") {
+      lede.textContent = "The secure client could not load.";
+      status("Check the connection and reload. Nothing is wrong with the roster.", true);
+    } else if (/STAFF_REQUIRED/.test(why)) {
+      lede.textContent = "This account does not have Creek Office access.";
+      status("Ask the workspace administrator to approve this account, then try again.", true);
+    } else {
+      lede.textContent = "Could not load the board.";
+      status("The office refused that read" + (why ? " (" + why + ")" : "") +
+             ". Reload and try again.", true);
+    }
+    var back = document.createElement("p");
+    back.innerHTML = '<a class="back" href="./#dashboard">Go to Creek Office sign in</a>';
+    document.getElementById("board").appendChild(back);
   });
 })();
 </script>
