@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="intake-tasks.css">
   <link rel="stylesheet" href="followups.css">
   <link rel="stylesheet" href="reminder-calendar.css">
+<link rel="stylesheet" href="deacons.css">
 </head>
 <body>
   <noscript><main class="center"><section class="auth-card"><h1>Creek Office needs JavaScript.</h1><p>Enable JavaScript to sign in to the private staff workspace.</p><a href="../">Return to Home @ the Creek</a></section></main></noscript>
@@ -60,7 +61,7 @@
         <a href="#people" data-view="people">People &amp; membership</a>
         <a href="#history" data-view="history" data-private-module>Member history</a>
         <a href="#care" data-view="care" data-private-module>Guests &amp; care</a>
-        <a href="deacons.html" data-private-module>Deacon care</a>
+        <a href="#deacons" data-view="deacons" data-private-module>Deacon care</a>
         <a href="#documents" data-view="documents">Documents</a>
         <a href="#activity" data-view="activity">Activity</a>
       </nav>
@@ -140,7 +141,8 @@
       <section id="slides-view" class="view hidden"></section>
       <section id="prayers-view" class="view hidden"></section>
 
-      <section id="documents-view" class="view hidden">
+      <section id="deacons-view" class="view hidden"></section>
+<section id="documents-view" class="view hidden">
         <p class="membership-note document-guide">Keep policies, minutes and spreadsheets together. General documents here are available to all approved office staff. Uploaded spreadsheets are saved copies; use the working Google Sheet for shared editing.</p>
         <div class="toolbar"><input id="document-search" aria-label="Search documents" type="search" placeholder="Search documents"><select id="document-filter" aria-label="Filter documents by category"><option value="">All categories</option><option value="policy">Policies</option><option value="spreadsheet">Spreadsheets</option><option value="form">Forms</option><option value="minutes">Minutes</option><option value="ministry">Ministry</option><option value="other">Other</option></select></div>
         <div class="panel table-wrap"><table><thead><tr><th>Document</th><th>Category</th><th>Updated</th><th></th></tr></thead><tbody id="documents-list"></tbody></table></div>
@@ -164,6 +166,7 @@
   <script src="intake-tasks.js?v=guest-tools-1"></script>
   <script src="followups.js"></script>
   <script src="reminder-calendar.js"></script>
-  <script src="app.js?v=office-recovery-1"></script>
+  <script src="deacons-module.js"></script>
+<script src="app.js?v=office-recovery-1"></script>
 </body>
 </html>

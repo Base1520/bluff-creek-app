@@ -10,14 +10,15 @@
   var authEpoch = 0, loadEpoch = 0, documentEpoch = 0, editorEpoch = 0;
   var MAX_FILE_BYTES = 52428800;
   var AUTH_STORAGE_KEY = "creek-office-auth", signedOut = false, manualSignInPending = false;
+  var deacons = null;
   var documentExpiryTimer;
   var peopleReady = false, workspaceReady = false, readinessOK = false, refreshing = false;
   var draft = null, readinessEpoch = 0, refreshOwner = 0, lastCoreRead = null;
   var REQUIRED_REVISION = "20260907174301";
   var state = { events: [], people: [], documents: [], activity: [] };
-  var titles = { dashboard: "Overview", followups: "My follow-ups", calendar: "Staff calendar", announcements: "Announcements", committees: "Committee contacts", slides: "Sunday slides", prayers: "Prayer requests", people: "People & membership", history: "Member history", care: "Guests & care", signups: "Guest register", intake: "Intake actions", documents: "Documents", activity: "Activity" };
+  var titles = { dashboard: "Overview", followups: "My follow-ups", calendar: "Staff calendar", announcements: "Announcements", committees: "Committee contacts", slides: "Sunday slides", prayers: "Prayer requests", people: "People & membership", history: "Member history", care: "Guests & care", deacons: "Deacon care", signups: "Guest register", intake: "Intake actions", documents: "Documents", activity: "Activity" };
   var contentViews = ["announcements", "committees", "slides", "prayers"];
-  var privateViews = ["history", "care", "signups", "intake", "followups"].concat(contentViews);
+  var privateViews = ["history", "care", "deacons", "signups", "intake", "followups"].concat(contentViews);
 
   function deadline(request) {
     var timer;
@@ -83,7 +84,7 @@
   }
   function clearPrivate(preserveRefresh) {
     window.clearTimeout(documentExpiryTimer);
-    if (membership) membership.clear(); if (care) care.clear();
+    if (membership) membership.clear(); if (care) care.clear(); if (deacons) deacons.clear();
     if (officeContent) officeContent.clear(); if (signups) signups.clear(); if (intakeTasks) intakeTasks.clear();
     if (followups) followups.clear(); if (reminderCalendar) reminderCalendar.clear();
     el("dashboard-followup-list").replaceChildren(); el("dashboard-followup-status").textContent = ""; el("followup-badge").textContent = ""; el("followup-badge").removeAttribute("aria-label");
@@ -141,6 +142,7 @@
     var moduleOptions = { db: db, getContext: function () { return { epoch: authEpoch, userId: session && session.user.id, role: role, canEdit: canEdit(), workspaceReady: workspaceReady }; }, isCurrent: current, ensureReady: ensureReady, refresh: function () { return loadAll(authEpoch); }, notice: notice, people: function () { return state.people; }, peopleReady: function () { return peopleReady; }, documents: function () { return state.documents; } };
     if (window.CreekMembership && el("history-view")) membership = window.CreekMembership.create(Object.assign({}, moduleOptions, { root: el("history-view"), sheetUrl: cfg.membershipSheetUrl || "", documentUrl: documentUrl }));
     if (window.CreekCare && el("care-view")) care = window.CreekCare.create(Object.assign({}, moduleOptions, { root: el("care-view"), onSummary: renderCareSummary }));
+    if (window.CreekDeacons && el("deacons-view")) deacons = window.CreekDeacons.create(Object.assign({}, moduleOptions, { root: el("deacons-view") }));
     if (window.CreekOfficeContent) officeContent = window.CreekOfficeContent.create(Object.assign({}, moduleOptions, {
       roots: { announcements: el("announcements-view"), committees: el("committees-view"), slides: el("slides-view"), prayers: el("prayers-view") },
       openDocument: openDocument,
@@ -395,7 +397,7 @@
       if (!current(epoch) || request !== loadEpoch) return;
       freezeOtherDialogs(false);
       health("Loading the office tools…", false);
-      if (canEdit()) await Promise.all([membership ? membership.load(epoch) : null, care ? care.load(epoch) : null, officeContent ? officeContent.load(epoch) : null, signups ? signups.load(epoch) : null, intakeTasks ? intakeTasks.load(epoch) : null, followups ? followups.load(epoch) : null]);
+      if (canEdit()) await Promise.all([membership ? membership.load(epoch) : null, care ? care.load(epoch) : null, officeContent ? officeContent.load(epoch) : null, signups ? signups.load(epoch) : null, intakeTasks ? intakeTasks.load(epoch) : null, followups ? followups.load(epoch) : null, deacons ? deacons.load(epoch) : null]);
       if (!current(epoch) || request !== loadEpoch) return;
       clearConnectionReport(); health("", false); route(); syncEditor();
     } catch (error) {
@@ -439,7 +441,7 @@
     el("documents-list").innerHTML = state.documents.filter(function (item) { return (!docCategory || item.category === docCategory) && (!docTerm || [item.title, item.file_name, item.description].join(" ").toLowerCase().includes(docTerm)); }).map(documentRow).join("");
     el("activity-list").innerHTML = state.activity.map(activityRow).join("");
     bindRowActions();
-    if (membership) membership.render(); if (care) care.render();
+    if (membership) membership.render(); if (care) care.render(); if (deacons) deacons.render();
     if (officeContent) officeContent.render(); if (signups) signups.render(); if (intakeTasks) intakeTasks.render(); if (followups) followups.render();
   }
 

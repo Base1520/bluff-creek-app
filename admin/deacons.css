@@ -1,0 +1,47 @@
+/* The deacon board, as a view inside Creek Office.
+   Every rule is scoped to #deacons-view: these are generic selectors (table, td, .man, .pill)
+   and would otherwise collide with the Office's own styling. */
+#deacons-view{--d-pine:#3C5A45;--d-pine-deep:#2E4636;--d-gold:#B08636;--d-wheat:#9C7630;
+  --d-ink:#221F1A;--d-soft:#5E574C;--d-faint:#938a79;--d-line:#E4DAC8;--d-tint:#EAF0EA;--d-clay:#A8573E}
+#deacons-view .lede{color:var(--d-soft);margin:0 0 1.4rem}
+#deacons-view .summary{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1.6rem}
+#deacons-view .pill{background:#fff;border:1px solid var(--d-line);border-radius:999px;
+  padding:.45rem .9rem;font-size:.9rem}
+#deacons-view .pill b{font-weight:800}
+#deacons-view .pill.warn{background:#F6E9E4;border-color:#E6CFC6;color:#8C4631}
+#deacons-view .man{background:#fff;border:1px solid var(--d-line);border-radius:14px;margin:0 0 1rem;
+  overflow:hidden;box-shadow:0 8px 24px rgba(40,33,20,.05)}
+#deacons-view .man > header{display:flex;align-items:baseline;gap:.7rem;padding:.9rem 1.1rem;
+  border-bottom:1px solid #F2ECE0;flex-wrap:wrap}
+#deacons-view .man h2{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1.2rem;margin:0}
+#deacons-view .tag{font-size:.7rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;
+  padding:.18rem .5rem;border-radius:999px;background:var(--d-tint);color:var(--d-pine)}
+#deacons-view .tag.out{background:#EFEAE0;color:var(--d-faint)}
+#deacons-view .tag.next{background:var(--d-gold);color:#fff}
+#deacons-view .count{margin-left:auto;color:var(--d-soft);font-size:.9rem}
+#deacons-view table{width:100%;border-collapse:collapse;table-layout:fixed}
+#deacons-view col.c1{width:21%}#deacons-view col.c2{width:10%}#deacons-view col.c3{width:18%}
+#deacons-view col.c4{width:29%}#deacons-view col.c5{width:22%}
+#deacons-view td,#deacons-view th{text-align:left;padding:.6rem .7rem;border-top:1px solid #F4EFE4;
+  vertical-align:top;overflow-wrap:anywhere}
+#deacons-view td:first-child,#deacons-view th:first-child{padding-left:1.1rem}
+#deacons-view td:last-child,#deacons-view th:last-child{padding-right:1.1rem}
+#deacons-view th{font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--d-wheat);border-top:0;padding-top:.7rem;white-space:nowrap}
+#deacons-view td.fam{font-weight:700}
+#deacons-view td.when{white-space:normal}
+#deacons-view .ok{color:var(--d-pine);font-weight:700}
+#deacons-view .late{color:var(--d-clay);font-weight:800}
+#deacons-view .note{color:var(--d-soft);font-size:.92rem}
+#deacons-view .none{padding:.9rem 1.1rem;color:var(--d-faint)}
+#deacons-view button.rot{margin-left:.6rem;font:inherit;font-size:.78rem;font-weight:700;
+  padding:.3rem .65rem;border-radius:999px;border:1px solid var(--d-line);background:#fff;
+  color:var(--d-pine);cursor:pointer}
+#deacons-view button.rot:hover:enabled{background:var(--d-tint)}
+#deacons-view button.rot:disabled{opacity:.5;cursor:default}
+#deacons-view select.move{width:100%;font:inherit;font-size:.9rem;padding:.3rem .4rem;
+  border:1px solid var(--d-line);border-radius:8px;background:#fff;color:var(--d-ink)}
+#deacons-view select.move:disabled{opacity:.55}
+#deacons-view .d-status{margin:0 0 1rem;padding:.6rem .9rem;border-radius:10px;font-size:.92rem;display:none}
+#deacons-view .d-status.on{display:block;background:var(--d-tint);border:1px solid #CFE0D3;color:var(--d-pine-deep)}
+#deacons-view .d-status.bad{display:block;background:#F6E9E4;border:1px solid #E6CFC6;color:#8C4631}
