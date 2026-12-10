@@ -28,7 +28,7 @@ h1{font-family:"Bitter",Georgia,serif;font-weight:600;font-size:1.9rem;margin:.2
 .tag.next{background:var(--gold);color:#fff}
 .count{margin-left:auto;color:var(--soft);font-size:.9rem}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-col.c1{width:24%}col.c2{width:12%}col.c3{width:22%}col.c4{width:42%}
+col.c1{width:21%}col.c2{width:10%}col.c3{width:18%}col.c4{width:29%}col.c5{width:22%}
 td,th{text-align:left;padding:.6rem .7rem;border-top:1px solid #F4EFE4;vertical-align:top;overflow-wrap:anywhere}
 td:first-child,th:first-child{padding-left:1.1rem}
 td:last-child,th:last-child{padding-right:1.1rem}
@@ -40,12 +40,26 @@ td.when{white-space:normal}
 .late{color:var(--clay);font-weight:800}
 .note{color:var(--soft);font-size:.92rem}
 .none{padding:.9rem 1.1rem;color:var(--faint)}
+.back{display:inline-block;margin:0 0 1rem;color:var(--pine);font-weight:700;text-decoration:none}
+.back:hover{text-decoration:underline}
+.rot{margin-left:.6rem;font-size:.78rem;font-weight:700;padding:.3rem .65rem;border-radius:999px;
+     border:1px solid var(--line);background:#fff;color:var(--pine);cursor:pointer}
+.rot:hover:enabled{background:var(--tint)}
+.rot:disabled{opacity:.5;cursor:default}
+select.move{width:100%;font:inherit;font-size:.9rem;padding:.3rem .4rem;border:1px solid var(--line);
+            border-radius:8px;background:#fff;color:var(--ink)}
+select.move:disabled{opacity:.55}
+#status{margin:0 0 1rem;padding:.6rem .9rem;border-radius:10px;font-size:.92rem;display:none}
+#status.on{display:block;background:var(--tint);border:1px solid #CFE0D3;color:var(--pine-deep)}
+#status.bad{display:block;background:#F6E9E4;border:1px solid #E6CFC6;color:#8C4631}
 </style></head>
 <body><div class="wrap">
+  <a class="back" href="./#dashboard">← Return to Creek Office</a>
   <div class="eye">Creek Office</div>
   <h1>Deacon care</h1>
   <p class="lede" id="lede">Loading…</p>
   <div class="summary" id="summary"></div>
+  <p id="status" role="status" aria-live="polite"></p>
   <div id="board"></div>
 </div>
 <script src="deacons-api.js"></script>
@@ -61,8 +75,38 @@ td.when{white-space:normal}
                          if (x != null) n.textContent = x; return n; }
   var WORD = { call: "Called", text: "Texted", visit: "Visited" };
 
+  var ROSTER = [];        // every man, for the "Assigned to" pickers
+  var busy = false;       // one save at a time, so two pickers cannot race
+
+  function status(msg, bad) {
+    var n = document.getElementById("status");
+    n.textContent = msg;
+    n.className = msg ? (bad ? "bad" : "on") : "";
+  }
+  function lock(on) {
+    busy = on;
+    var nodes = document.querySelectorAll("select.move, button.rot");
+    for (var i = 0; i < nodes.length; i++) nodes[i].disabled = on;
+  }
+  // Every write goes through here: lock the board, save, then re-read from the server rather
+  // than patching the DOM, so what is on screen is always what the database actually holds.
+  function save(run, saying) {
+    if (busy) return;
+    lock(true); status(saying);
+    run().then(function () { return load(); })
+         .then(function () { status(saying.replace(/\u2026$/, "") + " \u2014 saved."); })
+         .catch(function (e) {
+           status("Not saved: " + ((e && e.message) || "the office refused that change") +
+                  ". Nothing was changed. Reload and try again.", true);
+           lock(false);
+         });
+  }
+
   function render(men) {
     var board = document.getElementById("board");
+    ROSTER = men.map(function (m) {
+      return { id: m.id, name: m.name, in_rotation: m.in_rotation };
+    });
     var inRot = men.filter(function (m) { return m.in_rotation; });
     var families = 0, stale = 0, untouched = 0;
     men.forEach(function (m) {
@@ -98,6 +142,14 @@ td.when{white-space:normal}
       head.appendChild(el("span", "tag" + (m.in_rotation ? "" : " out"),
                           m.in_rotation ? "In rotation" : "Shadowing"));
       if (m.next_up) head.appendChild(el("span", "tag next", "Next up"));
+      var rot = el("button", "rot", m.in_rotation ? "Take out of rotation" : "Put in rotation");
+      rot.type = "button";
+      rot.addEventListener("click", function () {
+        save(function () { return window.CreekOffice.setRotation(m.id, !m.in_rotation); },
+             (m.in_rotation ? "Taking " : "Putting ") + m.name +
+             (m.in_rotation ? " out of the rotation\u2026" : " in the rotation\u2026"));
+      });
+      head.appendChild(rot);
       var fams = m.families || [];
       head.appendChild(el("span", "count", fams.length === 1 ? "1 family" : fams.length + " families"));
       card.appendChild(head);
@@ -108,12 +160,12 @@ td.when{white-space:normal}
       } else {
         var t = el("table");
         var cg = document.createElement("colgroup");
-        ["c1","c2","c3","c4"].forEach(function (c) {
+        ["c1","c2","c3","c4","c5"].forEach(function (c) {
           var col = document.createElement("col"); col.className = c; cg.appendChild(col);
         });
         t.appendChild(cg);
         var hr = document.createElement("tr");
-        ["Family", "Given", "Last contact", "Latest note"].forEach(function (h) {
+        ["Family", "Given", "Last contact", "Latest note", "Assigned to"].forEach(function (h) {
           hr.appendChild(el("th", null, h));
         });
         t.appendChild(hr);
@@ -135,6 +187,29 @@ td.when{white-space:normal}
           tr.appendChild(cell);
           var n = (f.visits || []).filter(function (v) { return v.note; })[0];
           tr.appendChild(el("td", "note", n ? n.note : "—"));
+
+          var pickCell = el("td");
+          var pick = el("select", "move");
+          pick.setAttribute("aria-label", "Assigned to, for " + f.name);
+          var none = document.createElement("option");
+          none.value = ""; none.textContent = "Unassigned \u2014 back to the Office";
+          pick.appendChild(none);
+          ROSTER.forEach(function (man) {
+            var o = document.createElement("option");
+            o.value = man.id;
+            o.textContent = man.name + (man.in_rotation ? "" : " (shadowing)");
+            pick.appendChild(o);
+          });
+          pick.value = m.id;
+          pick.addEventListener("change", function () {
+            var to = pick.value;
+            var label = to ? (ROSTER.filter(function (x) { return x.id === to; })[0] || {}).name
+                           : "the Office";
+            save(function () { return window.CreekOffice.assign(f.task_id, to || null); },
+                 "Moving " + f.name + " to " + label + "\u2026");
+          });
+          pickCell.appendChild(pick);
+          tr.appendChild(pickCell);
           t.appendChild(tr);
         });
         card.appendChild(t);
@@ -143,7 +218,13 @@ td.when{white-space:normal}
     });
   }
 
-  window.CreekOffice.deacons().then(render).catch(function () {
+  function load() {
+    return window.CreekOffice.deacons().then(function (men) {
+      render(men); lock(false); return men;
+    });
+  }
+
+  load().catch(function () {
     document.getElementById("lede").textContent =
       "Could not load the board. Sign in to Office and try again.";
   });

@@ -105,12 +105,51 @@ both guests assigned, alternating down the line, the shadow man skipped, **staff
 the guest appearing on his deacon's board, **a prayer request taking no deacon turn**, and — with
 nobody in rotation at all — the guest still recorded and sitting in the Office rather than dropped.
 
+## Office edits (`migrations/20261210143000_deacon_office_edit.sql`)
+
+Cole, 2026-12-10, on finding the board live but unreachable: *"lets get it a page in the office so
+me and allen can see it"*, *"and edit it and manually assign"*, *"make it in sidebar too"*.
+
+- **`deacon_assign(task_id, deacon_id)`** moves one family to another man; a null deacon hands the
+  family back to the Office unassigned.
+- **`deacon_set_rotation(deacon_id, in_rotation)`** switches a man in or out of the line. Switching
+  him **on** sets `last_assigned_at`, so he enters at the back — otherwise turning someone on would
+  hand him the next several signups in a row.
+- Both authorise on staff role exactly as `deacon_overview` does. The three token functions are
+  untouched: **a deacon's link still cannot reassign anybody, including his own families.**
+- A manual assignment **deliberately does not advance the rotation.** Whose turn is next is a
+  separate question from who covers this family, and moving one name should not skip a man's turn.
+- Both writes land a row in `public.audit_log`, so a family moving between men is traceable.
+- `admin/deacons.html` is reachable from the Office sidebar ("Deacon care", under Guests & care)
+  and carries a link back. The sidebar entry is `data-private-module`, so a viewer never sees it.
+  The entry deliberately has **no `data-view`**: the Office router only toggles `active` by
+  `dataset.view`, so a plain link navigates to the page instead of being swallowed as a tab.
+
+**Two things this fixed that were already broken.** `deacon_overview()` returned neither a deacon
+`id` nor `next_up`, yet the board rendered a "Next up" badge from `m.next_up` — so that badge could
+never appear, and nothing on the page could name a deacon to assign to. Both fields are now emitted.
+
+**And one grant.** This file described `deacon_overview` as "granted to `authenticated` only", but
+`anon` held EXECUTE on it in the live project: Supabase's default privileges grant `anon` on
+function creation, and `revoke all … from public` does not remove a grant held directly by `anon`.
+The role check inside the function still refused those callers, so nothing was ever exposed, but the
+outer layer was not what this file claimed. `anon` is now explicitly revoked on all three staff
+functions. **Granting to `authenticated` is not enough on its own here — revoke `anon` too.**
+
+The service worker is deliberately **not** bumped for Office work: `sw.js` returns early for
+`/admin` and everything under it, so those files are always fetched from the network. Bumping the
+cache would make every public visitor re-download the shell for a change they cannot see.
+
 ## Not done
 
-- **The migration has not been applied** to the live project. Activation is a separate approval.
-  It has been applied cleanly to a local replay of the real schema and the flow verified there.
-- No tokens have been generated and no links sent.
-- `admin/deacons.html` is a standalone page; folding it in as an Office tab is still to do, and it
-  expects `window.CreekOfficeSession.client` from the signed-in Office session.
+- No new tokens have been generated and no links re-sent.
+- Adding, renaming or removing a man on the roster is still a database job; the Office page edits
+  assignments and rotation only.
 - The guest-registration path still has to call `private.next_deacon()` when a task is created —
   that hook lives in `create_intake_task`, which this migration does not modify.
+
+## Applied
+
+Both `20261128*` migrations and `20261210143000_deacon_office_edit.sql` are **live** on the church
+project. None of them is recorded in `supabase_migrations.schema_migrations`, so `max(version)`
+there understates the real schema — read the functions, not the migration table.
