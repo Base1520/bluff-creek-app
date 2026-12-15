@@ -391,17 +391,22 @@
           }).forEach(function (f) {
             var tr = document.createElement("tr");
             tr.appendChild(el("td", "fam", f.name));
-            tr.appendChild(el("td", "when", pretty(f.assigned_on)));
+            var given = el("td", "when", pretty(f.assigned_on));
+            given.setAttribute("data-label", "Given");
+            tr.appendChild(given);
 
             var last = f.last_visit, ago = last ? days(last) : null;
             var cell = el("td", "when");
+            cell.setAttribute("data-label", "Last contact");
             cell.appendChild(el("span", (!last || ago > STALE) ? "late" : "ok",
               !last ? "Never" : (WORD[(f.visits && f.visits[0] || {}).kind] || "Contacted") +
                       " " + (ago === 0 ? "today" : ago + "d ago")));
             tr.appendChild(cell);
 
             var n = (f.visits || []).filter(function (v) { return v.note; })[0];
-            tr.appendChild(el("td", "note", n ? n.note : "—"));
+            var noteCell = el("td", "note", n ? n.note : "\u2014");
+            noteCell.setAttribute("data-label", "Note");
+            tr.appendChild(noteCell);
 
             var pickCell = el("td"), pick = el("select", "move");
             pick.setAttribute("aria-label", "Assigned to, for " + f.name);

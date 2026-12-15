@@ -91,3 +91,23 @@
   border-radius:999px;cursor:pointer;border:1px solid var(--d-gold);background:var(--d-gold);color:#fff}
 #deacons-view .issued button.hide{background:#fff;color:var(--d-wheat)}
 #deacons-view .issued button:disabled{opacity:.5;cursor:default}
+
+/* Narrow screens: the five-column family table cannot hold 375px, so it becomes stacked
+   rows with the column name as a label. Checked on a phone before the 12-15 deacons meeting,
+   where the chair hands out links from his own phone. */
+@media (max-width: 640px) {
+  /* the colgroup is the table's first child, so :first-child never matched the header row */
+  #deacons-view colgroup, #deacons-view table tr:first-of-type { display: none; }
+  #deacons-view table, #deacons-view tr, #deacons-view td { display: block; width: auto; }
+  #deacons-view tr { border-top: 1px solid #F4EFE4; padding: .55rem 1.1rem .7rem; }
+  #deacons-view td, #deacons-view th { border: 0; padding: .1rem 0; }
+  #deacons-view td:first-child, #deacons-view td:last-child { padding-left: 0; padding-right: 0; }
+  #deacons-view td.fam { font-size: 1.02rem; margin-bottom: .1rem; }
+  #deacons-view td.when::before, #deacons-view td.note::before {
+    content: attr(data-label) " "; font-size: .68rem; font-weight: 800; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--d-wheat); }
+  #deacons-view td.note { margin: .15rem 0 .35rem; }
+  #deacons-view select.move { margin-top: .2rem; }
+  #deacons-view .man > header, #deacons-view .acts { padding-left: 1.1rem; padding-right: 1.1rem; }
+  #deacons-view .count { margin-left: 0; width: 100%; }
+}
