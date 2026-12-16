@@ -8,6 +8,7 @@
 :root{--ivory:#F5EFE3;--pine:#3C5A45;--pine-deep:#2E4636;--gold:#B08636;--wheat:#9C7630;
       --ink:#221F1A;--soft:#5E574C;--line:#E4DAC8;--tint:#EAF0EA}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}  /* .forget sets display:block, which beat the attribute */
 html,body{margin:0}
 body{background:var(--ivory);color:var(--ink);font-family:"Nunito Sans",system-ui,sans-serif;
      font-size:18px;line-height:1.5;padding:0 0 3rem}
@@ -49,14 +50,52 @@ textarea{min-height:7rem;resize:vertical}
 .foot{text-align:center;color:var(--wheat);font-size:.72rem;font-weight:800;letter-spacing:.17em;
       text-transform:uppercase;margin-top:2.5rem}
 .err{margin:1rem 1.25rem;padding:1rem;border-radius:12px;background:#F6E9E4;color:#8C4631}
+/* Top bar: there was no way off this page and no way back to it. */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+     padding:.7rem 1.25rem .2rem}
+.bar a{color:var(--pine);font-weight:800;text-decoration:none;font-size:.95rem}
+.bar a:active{opacity:.6}
+/* Contact block on each card */
+.contact{margin:.6rem 0 0;font-size:1rem}
+.contact a{color:var(--pine);font-weight:700;text-decoration:none;border-bottom:2px solid var(--tint)}
+.contact .row{margin:.25rem 0 0;color:var(--soft)}
+.contact .row b{color:var(--ink);font-weight:700}
+.missing{color:#A8573E;font-style:italic}
+.editbtn{margin-top:.7rem;padding:.6rem 1rem;background:var(--tint);color:var(--pine);font-size:.95rem}
+.form{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px solid #F0EADC}
+.form.open{display:block}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.form .two label{margin-top:.55rem}
+.form .err2{margin:.7rem 0 0;color:#8C4631;font-weight:700;font-size:.95rem}
+/* Saving the page to the phone: the step every man lost */
+.howto{margin:0 1.25rem 1rem;background:#fff;border:1px solid var(--line);border-radius:16px;
+       padding:.9rem 1.05rem}
+.howto h2{font-family:"Bitter",Georgia,serif;font-size:1.05rem;margin:0 0 .35rem;color:var(--pine-deep)}
+.howto ol{margin:.4rem 0 .2rem 1.1rem;padding:0;color:var(--soft);font-size:1rem}
+.howto li{margin:0 0 .3rem}
+.howto .dismiss{margin-top:.5rem;padding:.55rem .9rem;background:transparent;color:var(--soft);
+                font-size:.9rem;text-decoration:underline}
+.forget{display:block;text-align:center;margin:1.5rem auto 0;padding:.6rem 1rem;background:transparent;
+        color:var(--soft);font-size:.85rem;text-decoration:underline}
 </style></head>
 <body>
+<div class="bar">
+  <a href="index.html">← Church home</a>
+  <a href="index.html#give">Giving</a>
+</div>
 <header>
   <div class="eye">Bluff Creek Baptist Church</div>
   <h1 id="hello">My families</h1>
   <p class="lede" id="lede">Loading…</p>
 </header>
+<div class="howto" id="howto" hidden>
+  <h2>Keep this on your phone</h2>
+  <p class="lede" style="margin:0">So you never have to hunt for the text again.</p>
+  <ol id="howto-steps"></ol>
+  <button class="dismiss" type="button" id="howto-hide">Got it — hide this</button>
+</div>
 <main id="list"></main>
+<button class="forget" type="button" id="forget" hidden>Not your phone? Forget this link</button>
 <div class="foot">1706 · LA 63 · Clinton</div>
 
 <script src="js/connection-config.js"></script>
@@ -64,7 +103,17 @@ textarea{min-height:7rem;resize:vertical}
 <script>
 (function () {
   "use strict";
-  var token = new URLSearchParams(location.search).get("k") || "";
+  // The link is the credential, so the man who opens it on his own phone gets it remembered
+  // there. That is what makes "go to the church home page and come back" work at all, and it
+  // means a home-screen icon keeps working even if it was saved without the key in the address.
+  var KEY = "creek.deacon.key", HIDE = "creek.deacon.howto.hidden";
+  function remembered() { try { return localStorage.getItem(KEY) || ""; } catch (e) { return ""; } }
+  function remember(t) { try { localStorage.setItem(KEY, t); } catch (e) {} }
+  function forget() { try { localStorage.removeItem(KEY); localStorage.removeItem(HIDE); } catch (e) {} }
+
+  var fromUrl = new URLSearchParams(location.search).get("k") || "";
+  var token = fromUrl || remembered();
+  if (fromUrl) remember(fromUrl);
   var list = document.getElementById("list");
 
   function days(d) { return Math.floor((Date.now() - new Date(d + "T12:00:00").getTime()) / 864e5); }
@@ -77,6 +126,129 @@ textarea{min-height:7rem;resize:vertical}
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
     return n;
+  }
+
+  function dial(p) {
+    var d = (p || "").replace(/[^0-9]/g, "");
+    return d.length === 10 ? "(" + d.slice(0,3) + ") " + d.slice(3,6) + "-" + d.slice(6) : p;
+  }
+  function where(f) {
+    return [f.address_line1, [f.city, f.state_region].filter(Boolean).join(", "), f.postal_code]
+      .filter(Boolean).join(" \u00b7 ");
+  }
+  function field(parent, label, value, type) {
+    // label and input ride together in a wrapper, or a two-column row puts the label in
+    // one cell and its box in the other
+    var cell = el("div");
+    cell.appendChild(el("label", null, label));
+    var i = document.createElement("input");
+    i.type = type || "text";
+    i.value = value == null ? "" : value;
+    if (type === "tel") i.setAttribute("inputmode", "tel");
+    if (type === "email") { i.setAttribute("autocapitalize", "off"); i.setAttribute("autocorrect", "off"); }
+    cell.appendChild(i);
+    parent.appendChild(cell);
+    return i;
+  }
+
+  // What he can see, and the form to put it right. A wrong number is the difference between
+  // a visit and a dead end, and he is the one who finds out it is wrong.
+  function contactBlock(f, card) {
+    var box = el("div", "contact");
+
+    function paint() {
+      box.textContent = "";
+      if (f.phone) {
+        var p = el("p", "row");
+        var a = el("a", null, dial(f.phone));
+        a.href = "tel:" + f.phone.replace(/[^0-9+]/g, "");
+        p.appendChild(a); box.appendChild(p);
+      } else {
+        box.appendChild(el("p", "row missing", "No phone number \u2014 add it when you get it"));
+      }
+      if (f.email) {
+        var pe = el("p", "row");
+        var ae = el("a", null, f.email);
+        ae.href = "mailto:" + f.email;
+        pe.appendChild(ae); box.appendChild(pe);
+      }
+      var addr = where(f);
+      box.appendChild(addr ? el("p", "row", addr)
+                           : el("p", "row missing", "No address yet"));
+      if (f.preferred_contact) {
+        box.appendChild(el("p", "row", "Prefers " +
+          (f.preferred_contact === "text" ? "a text"
+           : f.preferred_contact === "phone" ? "a phone call" : "email")));
+      }
+
+      if (f.can_edit === false) return;      // nothing behind this task to edit
+      var edit = el("button", "editbtn", "Add or fix their details");
+      edit.type = "button";
+      var form = el("div", "form");
+      edit.addEventListener("click", function () {
+        if (form.classList.contains("open")) { form.classList.remove("open"); return; }
+        build(form, function () { form.classList.remove("open"); });
+        form.classList.add("open");
+        form.querySelector("input").focus();
+      });
+      box.appendChild(edit); box.appendChild(form);
+    }
+
+    function build(form, close) {
+      form.textContent = "";
+      var two = el("div", "two");
+      var first = field(two, "First name", f.first_name);
+      var last  = field(two, "Last name", f.last_name);
+      form.appendChild(two);
+      var phone = field(form, "Phone", f.phone, "tel");
+      var email = field(form, "Email", f.email, "email");
+      var addr  = field(form, "Street or box", f.address_line1);
+      var two2 = el("div", "two");
+      var city  = field(two2, "Town", f.city);
+      var state = field(two2, "State", f.state_region);
+      form.appendChild(two2);
+      var zip   = field(form, "ZIP", f.postal_code);
+
+      var save = el("button", "save", "Save their details");
+      save.type = "button";
+      var cancel = el("button", "cancel", "Cancel");
+      cancel.type = "button";
+      var err = el("p", "err2"); err.hidden = true;
+
+      cancel.addEventListener("click", close);
+      save.addEventListener("click", function () {
+        err.hidden = true;
+        if (!first.value.trim()) { err.textContent = "A first name is needed."; err.hidden = false; first.focus(); return; }
+        save.disabled = cancel.disabled = true; save.textContent = "Saving\u2026";
+        window.CreekDeacon.saveContact(token, f.task_id, {
+          first: first.value, last: last.value, phone: phone.value, email: email.value,
+          address: addr.value, city: city.value, state: state.value, postal: zip.value
+        }).then(function () {
+          // keep the card in step without a round trip, then reload for the real record
+          f.first_name = first.value.trim(); f.last_name = last.value.trim();
+          f.phone = phone.value.trim(); f.email = email.value.trim() || f.email;
+          f.address_line1 = addr.value.trim(); f.city = city.value.trim();
+          f.state_region = state.value.trim(); f.postal_code = zip.value.trim();
+          var h = card.querySelector(".name");
+          if (h) h.textContent = (f.first_name + " " + f.last_name).trim() || "New family";
+          close(); paint();
+          load();
+        }).catch(function (e) {
+          save.disabled = cancel.disabled = false; save.textContent = "Save their details";
+          var m = (e && e.message) || "";
+          err.textContent = /BAD_EMAIL/.test(m) ? "That email address does not look right."
+            : /NAME_REQUIRED/.test(m) ? "A first name is needed."
+            : /TOO_LONG/.test(m) ? "One of those is too long to save."
+            : /NOT_YOUR_FAMILY|UNKNOWN_DEACON/.test(m) ? "Your link has been replaced. Ask Cole or Allen for a new one."
+            : "That did not save. Try again, or text Cole.";
+          err.hidden = false;
+        });
+      });
+      form.append(save, cancel, err);
+    }
+
+    paint();
+    return box;
   }
 
   function render(data) {
@@ -93,11 +265,7 @@ textarea{min-height:7rem;resize:vertical}
       var card = el("div", "card");
       card.appendChild(el("h2", "name", f.name || "New family"));
       card.appendChild(el("p", "meta", "Given to you " + pretty(f.assigned_on)));
-      if (f.phone) {
-        var call = el("a", "call", f.phone);
-        call.href = "tel:" + f.phone.replace(/[^0-9+]/g, "");
-        var row = el("p", "meta"); row.appendChild(call); card.appendChild(row);
-      }
+      card.appendChild(contactBlock(f, card));
       var lastRec = (f.visits && f.visits[0]) ? f.visits[0] : null;
       var last = lastRec ? lastRec.on : null;
       var WORD = { call: "Called", text: "Texted", visit: "Visited" };
@@ -188,8 +356,53 @@ textarea{min-height:7rem;resize:vertical}
     });
   }
 
-  if (!token) fail("This page needs the private link that was sent to you.");
-  else load();
+  // ---- saving it to the phone, written for the man holding the phone ----
+  function standalone() {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  }
+  function setupHowto() {
+    var box = document.getElementById("howto");
+    var steps = document.getElementById("howto-steps");
+    var hidden = false;
+    try { hidden = localStorage.getItem(HIDE) === "1"; } catch (e) {}
+    if (hidden || standalone()) return;            // already saved, or he has dismissed it
+    var iOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    var lines = iOS
+      ? ["Tap the share button at the bottom of the screen \u2014 the square with the arrow coming out of it.",
+         "Scroll down the grey list and tap Add to Home Screen.",
+         "Tap Add in the top right.",
+         "It is now an icon on your phone. Open it any time \u2014 no link, no password."]
+      : ["Tap the three dots in the corner of your browser.",
+         "Tap Add to Home screen (or Install).",
+         "Confirm, and it becomes an icon on your phone.",
+         "Open it any time \u2014 no link, no password."];
+    lines.forEach(function (t) { steps.appendChild(el("li", null, t)); });
+    box.hidden = false;
+    document.getElementById("howto-hide").addEventListener("click", function () {
+      try { localStorage.setItem(HIDE, "1"); } catch (e) {}
+      box.hidden = true;
+    });
+  }
+
+  function setupForget() {
+    var b = document.getElementById("forget");
+    if (!remembered()) return;
+    b.hidden = false;
+    b.addEventListener("click", function () {
+      if (!confirm("Forget this link on this phone? You will need the text again to get back in.")) return;
+      forget();
+      location.href = "index.html";
+    });
+  }
+
+  if (!token) {
+    fail("This page needs the private link that was sent to you. Check your texts for it, " +
+         "or ask Cole or Allen to send you a new one.");
+  } else {
+    setupHowto();
+    setupForget();
+    load();
+  }
 })();
 </script>
 </body></html>

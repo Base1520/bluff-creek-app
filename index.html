@@ -206,6 +206,19 @@
     <noscript><div class="card"><p>The Creek app needs JavaScript for its tabs and calendar. You can also <a href="https://www.bluffcreekbaptistchurch.org/">visit the church website</a> for services, directions, and contact details.</p></div></noscript>
     <!-- HOME -->
     <section class="screen on" data-screen="home">
+      <!-- A deacon who has opened his private link on this phone gets a way back to it.
+           Lives inside the home screen so it only shows on that tab, and carries no names --
+           only the fact that a link was opened here. The key never goes in the address bar. -->
+      <div id="deacon-return-host" style="display:none">
+        <a id="deacon-return" href="deacon.html"
+           style="display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+                  margin:0 0 1rem;padding:.95rem 1.1rem;background:#EAF0EA;
+                  border:1px solid #CFDCD2;border-radius:16px;text-decoration:none;color:#2E4636">
+          <span><strong style="display:block;font-size:1.05rem">My families</strong>
+                <span style="color:#5E574C;font-size:.92rem">Deacon visitation — pick up where you left off</span></span>
+          <span aria-hidden="true" style="font-size:1.3rem">→</span>
+        </a>
+      </div>
       <div class="hero">
         <div class="wm" aria-hidden="true">63</div>
         <div class="eye">Clinton, Louisiana</div>
@@ -794,6 +807,16 @@ var CONFIG = {
   window.addEventListener('appinstalled',function(){deferred=null;clearInstallCards()});
   if(isIOS&&!standalone){ installCard('<b>Add the Creek to your home screen.</b> Tap the <b>Share</b> button, then <b>Add to Home Screen</b>. It opens like an app.'); }
   CreekAppStatus.initialize(document);
+})();
+</script>
+<script>
+/* Show the deacon shortcut only on a phone that has actually opened a deacon link. */
+(function () {
+  try {
+    if (!localStorage.getItem("creek.deacon.key")) return;
+    var host = document.getElementById("deacon-return-host");
+    if (host) host.style.display = "block";
+  } catch (e) {}
 })();
 </script>
 </body>

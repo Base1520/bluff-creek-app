@@ -61,6 +61,15 @@ window.CreekDeacon = (function () {
       return call('note_deacon_contact', {
         p_token: token, p_contact_id: contactId, p_note: note
       });
+    },
+    // The deacon is the one standing on their porch, so he is the one who corrects the record.
+    // The database refuses any task that is not his; nothing here is trusted to be in range.
+    saveContact: function (token, taskId, f) {
+      return call('deacon_save_contact', {
+        p_token: token, p_task_id: taskId,
+        p_first: f.first, p_last: f.last, p_phone: f.phone, p_email: f.email,
+        p_address: f.address, p_city: f.city, p_state: f.state, p_postal: f.postal
+      });
     }
   };
 })();
