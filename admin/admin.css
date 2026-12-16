@@ -28,3 +28,13 @@ aside{overflow:hidden}.office-brand,.account{flex-shrink:0}#workspace-nav{flex:1
 .office-care-dashboard{margin-bottom:22px}.office-care-dashboard .panel-head{align-items:center;gap:18px}.office-care-dashboard h2{font-size:25px}.office-care-dashboard .panel-head>a{font-size:13px}.office-care-dashboard>p{margin:16px 24px}.office-care-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 24px 24px}.office-care-actions button{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:18px;background:#fbf7ef;color:var(--pine2);border:1px solid var(--line);border-radius:12px}.office-care-actions button:hover:enabled{background:#edf3ed;border-color:var(--pine)}.office-care-actions span{font-size:13px}.office-care-actions b{font:600 34px/1.25 Bitter,serif}.office-care-actions small{font-size:12px;line-height:1.5;font-weight:700;color:var(--muted)}.office-care-actions button:disabled{cursor:default;opacity:.65}@media(max-width:760px){.office-care-dashboard .panel-head{align-items:flex-start;flex-direction:column}.office-care-actions{grid-template-columns:1fr;padding:0 20px 20px}.office-care-dashboard>p{margin:15px 20px}.office-care-actions button{display:grid;grid-template-columns:1fr auto;align-items:center}.office-care-actions b{grid-column:2;grid-row:1/3}.office-care-actions small{grid-column:1;grid-row:2}}
 
 .workspace-health>div{min-width:0}.workspace-health details{margin-top:12px}.workspace-health summary{cursor:pointer;font-weight:800}.workspace-health pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem;line-height:1.6;margin:10px 0 0;user-select:text}
+
+/* Password boxes carry a reveal button (peek.js wraps each one in .pw). */
+.pw{position:relative;display:block}
+.pw input{padding-right:48px}
+.auth-card .pw .peek,.pw .peek{position:absolute;right:4px;top:6px;bottom:0;width:42px;
+  margin:0;padding:0;display:flex;align-items:center;justify-content:center;
+  background:transparent;border:0;border-radius:8px;color:var(--muted);cursor:pointer}
+.pw .peek:hover{color:var(--pine)}
+.pw .peek[aria-pressed="true"]{color:var(--gold)}
+.pw .peek svg{width:21px;height:21px}

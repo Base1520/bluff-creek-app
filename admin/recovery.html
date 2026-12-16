@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../css/fonts.css">
   <link rel="stylesheet" href="admin.css">
   <script src="config.js" defer></script>
+  <script src="peek.js"></script>
   <script src="recovery.js" defer></script>
 </head>
 <body>
@@ -31,10 +32,10 @@
   </div>
   <div id="recovery-password-panel" hidden>
     <p id="recovery-account"></p>
-    <p>Use at least 12 characters. Your workspace administrator may require a stronger password.</p>
+    <p>Use at least 6 characters. Longer is safer — a short password on a staff account protects the whole membership roll. Use the eye to check what you typed.</p>
     <form id="recovery-password-form" autocomplete="off">
-      <label for="recovery-password">New password<input id="recovery-password" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
-      <label for="recovery-confirm">Confirm new password<input id="recovery-confirm" type="password" autocomplete="new-password" required minlength="12" maxlength="256"></label>
+      <label for="recovery-password">New password<input id="recovery-password" type="password" autocomplete="new-password" required minlength="6" maxlength="256"></label>
+      <label for="recovery-confirm">Confirm new password<input id="recovery-confirm" type="password" autocomplete="new-password" required minlength="6" maxlength="256"></label>
       <button id="recovery-save" type="submit">Save password</button>
     </form>
   </div>

@@ -128,7 +128,7 @@
     el('password-form').addEventListener('submit', async function (event) {
       event.preventDefault(); if (!client || phase !== 'password' || busy || !owner || destroyed) return;
       if (!el('password-form').reportValidity()) return;
-      if (el('password').value.length < 12 || el('password').value !== el('confirm').value) { status('Use at least 12 characters and enter the same password in both fields.', true); el('confirm').focus(); return; }
+      if (el('password').value.length < 6 || el('password').value !== el('confirm').value) { status('Use at least 6 characters and enter the same password in both fields.', true); el('confirm').focus(); return; }
       var revision = epoch, expectedId = owner, password = el('password').value;
       busy = true; el('save').disabled = true; el('password').disabled = true; el('confirm').disabled = true;
       status('Checking access and saving your password…');
