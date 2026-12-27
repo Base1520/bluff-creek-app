@@ -3,7 +3,7 @@
   'use strict';
   var guide = document.getElementById('listening-guide');
   if (!guide) return;
-  var key = 'creek-listening-isaiah-49-1-6-2026-12-27-v1';
+  var key = 'creek-listening-isaiah-49-1-6-2026-12-27-v2';
   var fields = Array.from(guide.querySelectorAll('[data-guide-field]'));
   var status = document.getElementById('guide-save-status');
   var timer;
